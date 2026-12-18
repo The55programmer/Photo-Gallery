@@ -21,13 +21,11 @@ const albumSchema = new mongoose.Schema(
       trim: true,
       match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/
     },
+    googlePhotosUrl: { type: String, required: true, trim: true, maxlength: 1024 },
     coverImageUrl: { type: String, trim: true, maxlength: 1024, default: '' },
+    description: { type: String, trim: true, maxlength: 300, default: '' },
     isHidden: { type: Boolean, default: false, index: true },
-    isFree: { type: Boolean, default: true },
-    pricePerPhoto: { type: Number, default: 0, min: 0 },
-    priceAllAlbum: { type: Number, default: 0, min: 0 },
-    credit: { type: creditSchema, default: () => ({}) },
-    paymentQrUrl: { type: String, trim: true, maxlength: 1024, default: '' }
+    credit: { type: creditSchema, default: () => ({}) }
   },
   { timestamps: true }
 );

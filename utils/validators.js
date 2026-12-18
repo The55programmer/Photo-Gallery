@@ -10,20 +10,46 @@ export function slugify(text) {
     .slice(0, 100);
 }
 
-const optionalHttpUrlSchema = z
+const ALLOWED_GOOGLE_PHOTO_HOSTS = new Set([
+  'photos.app.goo.gl',
+  'photos.google.com'
+]);
+
+export const googlePhotosUrlSchema = z
+  .string()
+  .trim()
+  .min(1, 'Google Photos link is required')
+  .max(1024)
+  .refine((val) => {
+    try {
+      const parsed = new URL(val);
+      return (
+        parsed.protocol === 'https:' &&
+        ALLOWED_GOOGLE_PHOTO_HOSTS.has(parsed.hostname.toLowerCase())
+      );
+    } catch {
+      return false;
+    }
+  }, 'Must be an https://photos.app.goo.gl/... or https://photos.google.com/... share link');
+
+const optionalCoverUrlSchema = z
   .string()
   .trim()
   .max(1024)
   .default('')
   .refine((val) => {
     if (!val) return true;
+    // Allow safe local static paths like /covers/event1.jpg
+    if (/^\/(?!\/)[a-zA-Z0-9/_.-]+$/.test(val) && !val.includes('..')) {
+      return true;
+    }
     try {
       const parsed = new URL(val);
       return parsed.protocol === 'http:' || parsed.protocol === 'https:';
     } catch {
       return false;
     }
-  }, 'URL must start with http:// or https://');
+  }, 'Cover URL must start with https://, http://, or /covers/');
 
 const instagramHandleSchema = z
   .string()
@@ -68,19 +94,17 @@ export const loginSchema = z.object({
 export const createAlbumSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(160),
   slug: slugSchema.optional(),
-  coverImageUrl: optionalHttpUrlSchema,
+  googlePhotosUrl: googlePhotosUrlSchema,
+  coverImageUrl: optionalCoverUrlSchema,
+  description: z.string().trim().max(300).default(''),
   isHidden: z.boolean().default(false),
-  isFree: z.boolean().default(true),
-  pricePerPhoto: z.coerce.number().min(0).max(1_000_000).default(0),
-  priceAllAlbum: z.coerce.number().min(0).max(10_000_000).default(0),
   credit: z
     .object({
       name: z.string().trim().max(120).default(''),
       ig: instagramHandleSchema,
       message: z.string().trim().max(500).default('')
     })
-    .default({}),
-  paymentQrUrl: optionalHttpUrlSchema
+    .default({})
 });
 
 export const updateAlbumSchema = createAlbumSchema.partial();

@@ -9,8 +9,8 @@
 <body>
   <div class="container">
     <header class="topbar">
-      <a href="/" class="brand" id="homeLink">Event Photo Gallery</a>
-      <button type="button" id="backToAlbumsBtn" class="btn hidden">All Albums</button>
+      <a href="/" class="brand">Event Photo Gallery</a>
+      <span class="muted">Complimentary Event Albums</span>
     </header>
 
     <div id="galleryStatus" class="status-banner hidden" role="status"></div>
@@ -18,26 +18,17 @@
     <section id="albumsSection">
       <div id="albumsGrid" class="grid-albums"></div>
     </section>
-
-    <section id="albumDetailSection" class="hidden">
-      <div class="panel stack">
-        <div class="meta-row">
-          <h1 id="albumTitle"></h1>
-          <span id="albumBadge" class="badge"></span>
-        </div>
-        <p id="albumSubtitle" class="muted"></p>
-      </div>
-      <div id="photosGrid" class="grid-photos"></div>
-    </section>
   </div>
 
-  <div id="photoModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+  <!-- Photographer Credit & Google Photos Launch Modal -->
+  <div id="albumModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal stack">
       <div class="meta-row">
-        <strong id="modalFilename"></strong>
+        <strong id="modalTitle"></strong>
         <button type="button" id="closeModalBtn" class="btn">Close</button>
       </div>
-      <img id="modalPreviewImg" class="modal-preview" alt="Selected event photo preview" />
+      <img id="modalCoverImg" class="modal-preview hidden" alt="Album cover preview" />
+      <p id="modalDescription" class="muted hidden"></p>
       <div id="modalDynamicBody" class="stack"></div>
       <p id="modalCopyFeedback" class="muted hidden"></p>
     </div>

@@ -11,13 +11,7 @@ const envSchema = z.object({
     .string()
     .regex(/^\$2[aby]\$\d{2}\$.{53}$/, 'ADMIN_PASSWORD_HASH must be a valid bcrypt hash'),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters'),
-  CORS_ALLOWED_ORIGINS: z.string().min(1, 'CORS_ALLOWED_ORIGINS is required'),
-  R2_ACCOUNT_ID: z.string().min(10),
-  R2_ACCESS_KEY_ID: z.string().min(10),
-  R2_SECRET_ACCESS_KEY: z.string().min(10),
-  R2_PRIVATE_BUCKET: z.string().min(1),
-  R2_PUBLIC_BUCKET: z.string().min(1),
-  R2_PUBLIC_THUMB_BASE_URL: z.string().url()
+  CORS_ALLOWED_ORIGINS: z.string().min(1, 'CORS_ALLOWED_ORIGINS is required')
 });
 
 const parsed = envSchema.safeParse(process.env);
@@ -32,6 +26,5 @@ export const env = {
   isProd: parsed.data.NODE_ENV === 'production',
   corsOrigins: parsed.data.CORS_ALLOWED_ORIGINS.split(',')
     .map((origin) => origin.trim())
-    .filter(Boolean),
-  r2PublicBaseUrl: parsed.data.R2_PUBLIC_THUMB_BASE_URL.replace(/\/+$/, '')
+    .filter(Boolean)
 };

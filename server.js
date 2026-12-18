@@ -19,8 +19,6 @@ mongoose.set('sanitizeFilter', true);
 app.set('trust proxy', env.TRUST_PROXY);
 app.disable('x-powered-by');
 
-const r2ThumbOrigin = new URL(env.r2PublicBaseUrl).origin;
-
 app.use(
   helmet({
     contentSecurityPolicy: {
@@ -29,7 +27,7 @@ app.use(
         scriptSrc: ["'self'"],
         scriptSrcAttr: ["'none'"],
         styleSrc: ["'self'"],
-        imgSrc: ["'self'", 'data:', r2ThumbOrigin, 'https:'],
+        imgSrc: ["'self'", 'data:', 'https:'],
         connectSrc: ["'self'"],
         fontSrc: ["'self'"],
         objectSrc: ["'none'"],
@@ -45,7 +43,6 @@ app.use(
 app.use(
   cors({
     origin(origin, callback) {
-      // Allow same-origin browser navigation (no Origin header) or explicit allowlist matches
       if (!origin || env.corsOrigins.includes(origin)) {
         return callback(null, true);
       }
@@ -60,19 +57,16 @@ app.use(
 );
 
 app.use(cookieParser());
-app.use(express.json({ limit: '100kb' }));
-app.use(express.urlencoded({ extended: false, limit: '100kb' }));
+app.use(express.json({ limit: '50kb' }));
+app.use(express.urlencoded({ extended: false, limit: '50kb' }));
 app.use(mongoSanitizeMiddleware);
 
-// Static Frontend Assets
 app.use(express.static(path.join(__dirname, 'public')));
 
-// API Routes
 app.use('/api', globalApiLimiter);
 app.use('/api', publicRoutes);
 app.use('/api/admin', adminRoutes);
 
-// Friendly HTML Entrypoints
 app.get('/admin', (_req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });

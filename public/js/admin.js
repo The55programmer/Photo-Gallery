@@ -13,7 +13,7 @@ const adminAlbumsList = document.getElementById('adminAlbumsList');
 const deleteModalBackdrop = document.getElementById('deleteModalBackdrop');
 const deleteTargetTitle = document.getElementById('deleteTargetTitle');
 const deleteConfirmInput = document.getElementById('deleteConfirmInput');
-const confirmHardDeleteBtn = document.getElementById('confirmHardDeleteBtn');
+const confirmDeleteBtn = document.getElementById('confirmDeleteBtn');
 const cancelDeleteModalBtn = document.getElementById('cancelDeleteModalBtn');
 
 let pendingDeleteAlbum = null;
@@ -31,7 +31,7 @@ function notify(msg) {
 async function adminFetch(url, options = {}) {
   const headers = new Headers(options.headers || {});
   headers.set('X-Requested-With', 'XMLHttpRequest');
-  if (options.body && !(options.body instanceof FormData)) {
+  if (options.body) {
     headers.set('Content-Type', 'application/json');
   }
 
@@ -66,24 +66,21 @@ function showDashboardView() {
 function resetAlbumForm() {
   albumForm.reset();
   editingAlbumId.value = '';
-  document.getElementById('isFreeInput').checked = true;
   document.getElementById('isHiddenInput').checked = false;
-  albumFormHeading.textContent = 'Create New Album';
+  albumFormHeading.textContent = 'Add Google Photos Album';
   cancelEditBtn.classList.add('hidden');
 }
 
 function populateFormForEdit(album) {
   editingAlbumId.value = album._id;
   document.getElementById('titleInput').value = album.title;
+  document.getElementById('googleUrlInput').value = album.googlePhotosUrl || '';
   document.getElementById('slugInput').value = album.slug;
   document.getElementById('coverUrlInput').value = album.coverImageUrl || '';
-  document.getElementById('qrUrlInput').value = album.paymentQrUrl || '';
-  document.getElementById('pricePhotoInput').value = album.pricePerPhoto ?? 0;
-  document.getElementById('priceAlbumInput').value = album.priceAllAlbum ?? 0;
+  document.getElementById('descriptionInput').value = album.description || '';
   document.getElementById('creditNameInput').value = album.credit?.name || '';
   document.getElementById('creditIgInput').value = album.credit?.ig || '';
   document.getElementById('creditMessageInput').value = album.credit?.message || '';
-  document.getElementById('isFreeInput').checked = Boolean(album.isFree);
   document.getElementById('isHiddenInput').checked = Boolean(album.isHidden);
 
   albumFormHeading.textContent = `Edit Album: ${album.title}`;
@@ -98,7 +95,7 @@ async function refreshAlbums() {
   if (!albums.length) {
     const empty = document.createElement('p');
     empty.className = 'muted';
-    empty.textContent = 'No albums created yet.';
+    empty.textContent = 'No albums added yet.';
     adminAlbumsList.appendChild(empty);
     return;
   }
@@ -110,101 +107,64 @@ async function refreshAlbums() {
     const topRow = document.createElement('div');
     topRow.className = 'meta-row';
 
-    const titleGroup = document.createElement('div');
     const title = document.createElement('strong');
-    title.textContent = `${album.title} (/${album.slug})`;
-    const countSpan = document.createElement('span');
-    countSpan.className = 'muted';
-    countSpan.textContent = ` • ${album.photoCount} photo(s)`;
-    titleGroup.append(title, countSpan);
+    title.textContent = `${album.title} (/?album=${album.slug})`;
 
     const badges = document.createElement('div');
     badges.className = 'btn-row';
-
-    const tierBadge = document.createElement('span');
-    tierBadge.className = `badge ${album.isFree ? 'badge-free' : 'badge-paid'}`;
-    tierBadge.textContent = album.isFree ? 'Free' : 'Paid';
-    badges.appendChild(tierBadge);
 
     if (album.isHidden) {
       const hiddenBadge = document.createElement('span');
       hiddenBadge.className = 'badge badge-hidden';
       hiddenBadge.textContent = 'Hidden';
       badges.appendChild(hiddenBadge);
+    } else {
+      const pubBadge = document.createElement('span');
+      pubBadge.className = 'badge badge-free';
+      pubBadge.textContent = 'Published';
+      badges.appendChild(pubBadge);
     }
 
-    topRow.append(titleGroup, badges);
+    topRow.append(title, badges);
 
-    // Photo Upload Form per Album
-    const uploadRow = document.createElement('form');
-    uploadRow.className = 'btn-row';
+    const urlLine = document.createElement('p');
+    urlLine.className = 'muted';
+    urlLine.textContent = album.googlePhotosUrl;
 
-    const fileInput = document.createElement('input');
-    fileInput.type = 'file';
-    fileInput.accept = 'image/jpeg,image/png,image/webp';
-    fileInput.multiple = true;
-    fileInput.required = true;
-
-    const uploadBtn = document.createElement('button');
-    uploadBtn.type = 'submit';
-    uploadBtn.className = 'btn btn-primary';
-    uploadBtn.textContent = 'Upload Photos';
-
-    uploadRow.append(fileInput, uploadBtn);
-    uploadRow.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (!fileInput.files.length) return;
-
-      const formData = new FormData();
-      for (const file of fileInput.files) {
-        formData.append('photos', file);
-      }
-
-      uploadBtn.disabled = true;
-      notify(`Uploading ${fileInput.files.length} photo(s) to R2...`);
-      try {
-        const res = await adminFetch(`/api/admin/albums/${encodeURIComponent(album._id)}/photos`, {
-          method: 'POST',
-          body: formData
-        });
-        notify(`Uploaded ${res.uploadedCount} photo(s) to "${album.title}".`);
-        fileInput.value = '';
-        await refreshAlbums();
-      } catch (err) {
-        notify(`Upload error: ${err.message}`);
-      } finally {
-        uploadBtn.disabled = false;
-      }
-    });
-
-    // Action Controls
     const actionRow = document.createElement('div');
     actionRow.className = 'btn-row';
 
-    const viewLink = document.createElement('a');
-    viewLink.className = 'btn';
-    viewLink.href = `/?album=${encodeURIComponent(album.slug)}`;
-    viewLink.target = '_blank';
-    viewLink.rel = 'noopener noreferrer';
-    viewLink.textContent = 'Open Public Link';
+    const viewGalleryLink = document.createElement('a');
+    viewGalleryLink.className = 'btn';
+    viewGalleryLink.href = `/?album=${encodeURIComponent(album.slug)}`;
+    viewGalleryLink.target = '_blank';
+    viewGalleryLink.rel = 'noopener noreferrer';
+    viewGalleryLink.textContent = 'Open Gallery Modal';
+
+    const openGoogleLink = document.createElement('a');
+    openGoogleLink.className = 'btn';
+    openGoogleLink.href = album.googlePhotosUrl;
+    openGoogleLink.target = '_blank';
+    openGoogleLink.rel = 'noopener noreferrer';
+    openGoogleLink.textContent = 'Test Google Photos Link';
 
     const editBtn = document.createElement('button');
     editBtn.type = 'button';
     editBtn.className = 'btn';
-    editBtn.textContent = 'Edit Settings';
+    editBtn.textContent = 'Edit';
     editBtn.addEventListener('click', () => populateFormForEdit(album));
 
     const toggleHiddenBtn = document.createElement('button');
     toggleHiddenBtn.type = 'button';
     toggleHiddenBtn.className = 'btn';
-    toggleHiddenBtn.textContent = album.isHidden ? 'Publish Album' : 'Hide Album';
+    toggleHiddenBtn.textContent = album.isHidden ? 'Publish' : 'Hide';
     toggleHiddenBtn.addEventListener('click', async () => {
       try {
         await adminFetch(`/api/admin/albums/${encodeURIComponent(album._id)}`, {
           method: 'PATCH',
           body: JSON.stringify({ isHidden: !album.isHidden })
         });
-        notify(`Album "${album.title}" is now ${!album.isHidden ? 'hidden' : 'public'}.`);
+        notify(`Album "${album.title}" is now ${!album.isHidden ? 'hidden' : 'published'}.`);
         await refreshAlbums();
       } catch (err) {
         notify(err.message);
@@ -214,11 +174,11 @@ async function refreshAlbums() {
     const deleteBtn = document.createElement('button');
     deleteBtn.type = 'button';
     deleteBtn.className = 'btn btn-danger';
-    deleteBtn.textContent = 'Hard Delete';
+    deleteBtn.textContent = 'Delete';
     deleteBtn.addEventListener('click', () => openDeleteModal(album));
 
-    actionRow.append(viewLink, editBtn, toggleHiddenBtn, deleteBtn);
-    item.append(topRow, uploadRow, actionRow);
+    actionRow.append(viewGalleryLink, openGoogleLink, editBtn, toggleHiddenBtn, deleteBtn);
+    item.append(topRow, urlLine, actionRow);
     adminAlbumsList.appendChild(item);
   }
 }
@@ -227,42 +187,40 @@ function openDeleteModal(album) {
   pendingDeleteAlbum = album;
   deleteTargetTitle.textContent = album.title;
   deleteConfirmInput.value = '';
-  confirmHardDeleteBtn.disabled = true;
+  confirmDeleteBtn.disabled = true;
   deleteModalBackdrop.classList.remove('hidden');
 }
 
 function closeDeleteModal() {
   pendingDeleteAlbum = null;
   deleteConfirmInput.value = '';
-  confirmHardDeleteBtn.disabled = true;
+  confirmDeleteBtn.disabled = true;
   deleteModalBackdrop.classList.add('hidden');
 }
 
 deleteConfirmInput.addEventListener('input', () => {
-  confirmHardDeleteBtn.disabled =
+  confirmDeleteBtn.disabled =
     !pendingDeleteAlbum || deleteConfirmInput.value !== pendingDeleteAlbum.title;
 });
 
 cancelDeleteModalBtn.addEventListener('click', closeDeleteModal);
 
-confirmHardDeleteBtn.addEventListener('click', async () => {
+confirmDeleteBtn.addEventListener('click', async () => {
   if (!pendingDeleteAlbum) return;
-  confirmHardDeleteBtn.disabled = true;
+  confirmDeleteBtn.disabled = true;
 
   try {
     const target = pendingDeleteAlbum;
-    const res = await adminFetch(`/api/admin/albums/${encodeURIComponent(target._id)}`, {
+    await adminFetch(`/api/admin/albums/${encodeURIComponent(target._id)}`, {
       method: 'DELETE',
       body: JSON.stringify({ confirmTitle: deleteConfirmInput.value })
     });
     closeDeleteModal();
-    notify(
-      `Deleted "${target.title}" (${res.deletedPhotosCount} DB photos, ${res.deletedR2ObjectsCount} R2 objects).`
-    );
+    notify(`Deleted "${target.title}".`);
     await refreshAlbums();
   } catch (err) {
     notify(`Delete failed: ${err.message}`);
-    confirmHardDeleteBtn.disabled = false;
+    confirmDeleteBtn.disabled = false;
   }
 });
 
@@ -296,11 +254,9 @@ albumForm.addEventListener('submit', async (e) => {
   e.preventDefault();
   const payload = {
     title: document.getElementById('titleInput').value.trim(),
+    googlePhotosUrl: document.getElementById('googleUrlInput').value.trim(),
     coverImageUrl: document.getElementById('coverUrlInput').value.trim(),
-    paymentQrUrl: document.getElementById('qrUrlInput').value.trim(),
-    pricePerPhoto: Number(document.getElementById('pricePhotoInput').value || 0),
-    priceAllAlbum: Number(document.getElementById('priceAlbumInput').value || 0),
-    isFree: document.getElementById('isFreeInput').checked,
+    description: document.getElementById('descriptionInput').value.trim(),
     isHidden: document.getElementById('isHiddenInput').checked,
     credit: {
       name: document.getElementById('creditNameInput').value.trim(),
@@ -325,7 +281,7 @@ albumForm.addEventListener('submit', async (e) => {
         method: 'POST',
         body: JSON.stringify(payload)
       });
-      notify('Album created.');
+      notify('Album published to gallery!');
     }
     resetAlbumForm();
     await refreshAlbums();
