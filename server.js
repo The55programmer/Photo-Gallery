@@ -1,3 +1,4 @@
+import dns from 'node:dns';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
@@ -26,10 +27,10 @@ app.use(
         defaultSrc: ["'self'"],
         scriptSrc: ["'self'"],
         scriptSrcAttr: ["'none'"],
-        styleSrc: ["'self'"],
-        imgSrc: ["'self'", 'data:', 'https:'],
+        styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com'],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https:'],
         connectSrc: ["'self'"],
-        fontSrc: ["'self'"],
+        fontSrc: ["'self'", 'https://fonts.gstatic.com'],
         objectSrc: ["'none'"],
         baseUri: ["'self'"],
         frameAncestors: ["'none'"],
@@ -57,8 +58,8 @@ app.use(
 );
 
 app.use(cookieParser());
-app.use(express.json({ limit: '50kb' }));
-app.use(express.urlencoded({ extended: false, limit: '50kb' }));
+app.use(express.json({ limit: '2mb' }));
+app.use(express.urlencoded({ extended: false, limit: '2mb' }));
 app.use(mongoSanitizeMiddleware);
 
 app.use(express.static(path.join(__dirname, 'public')));
@@ -78,6 +79,11 @@ app.use('/api/*', (_req, res) => {
 app.use(errorHandler);
 
 async function bootstrap() {
+  if (!env.isProd) {
+    dns.setServers(['1.1.1.1', '8.8.8.8']);
+    dns.promises.setServers(['1.1.1.1', '8.8.8.8']);
+  }
+
   await mongoose.connect(env.MONGODB_URI);
   console.log('Connected to MongoDB');
 

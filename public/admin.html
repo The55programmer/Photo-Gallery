@@ -3,25 +3,31 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Admin Dashboard — Event Photo Gallery</title>
+  <title>Studio Admin — Event Photo Archive</title>
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
-  <div class="container">
-    <header class="topbar">
-      <a href="/admin" class="brand">Gallery Admin</a>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="/admin" class="brand">
+        <span class="brand-dot"></span>
+        <span>Studio Admin</span>
+      </a>
       <div class="btn-row">
-        <a href="/" class="btn" target="_blank" rel="noopener noreferrer">Public Gallery</a>
+        <a href="/" class="btn" target="_blank" rel="noopener noreferrer">Open Live Gallery ↗</a>
         <button type="button" id="logoutBtn" class="btn hidden">Sign Out</button>
       </div>
-    </header>
+    </div>
+  </nav>
 
+  <main class="container">
     <div id="adminStatus" class="status-banner hidden" role="status"></div>
 
     <!-- Login View -->
-    <section id="loginSection" class="panel" style="max-width: 420px; margin: 2rem auto;">
+    <section id="loginSection" class="panel" style="max-width: 430px; margin: 3rem auto;">
       <form id="loginForm" class="stack">
-        <h2>Admin Sign In</h2>
+        <span class="eyebrow" style="width: fit-content;">Protected Studio Portal</span>
+        <h2 class="album-title">Admin Sign In</h2>
         <div class="field">
           <label for="usernameInput">Username</label>
           <input id="usernameInput" name="username" type="text" autocomplete="username" required />
@@ -30,87 +36,99 @@
           <label for="passwordInput">Password</label>
           <input id="passwordInput" name="password" type="password" autocomplete="current-password" required />
         </div>
-        <button type="submit" class="btn btn-primary">Sign In</button>
+        <button type="submit" class="btn btn-primary">Unlock Dashboard</button>
       </form>
     </section>
 
-    <!-- Authenticated Dashboard View -->
+    <!-- Authenticated Dashboard -->
     <section id="dashboardSection" class="hidden stack">
       <div class="panel">
         <form id="albumForm" class="stack">
-          <h2 id="albumFormHeading">Add Google Photos Album</h2>
+          <div class="meta-row">
+            <h2 id="albumFormHeading" class="album-title">Publish Google Photos Album</h2>
+            <button type="button" id="cancelEditBtn" class="btn hidden">Cancel Edit</button>
+          </div>
           <input type="hidden" id="editingAlbumId" />
 
-          <div class="grid-albums">
-            <div class="field">
-              <label for="titleInput">Album Title *</label>
-              <input id="titleInput" type="text" maxlength="160" required />
-            </div>
-            <div class="field">
-              <label for="googleUrlInput">Google Photos Share Link *</label>
-              <input id="googleUrlInput" type="url" placeholder="https://photos.app.goo.gl/..." required />
+          <div class="field">
+            <label for="googleUrlInput">1. Paste Google Photos Share Link *</label>
+            <div class="btn-row">
+              <input id="googleUrlInput" type="url" placeholder="https://photos.app.goo.gl/..." required style="flex:1; min-width: 240px;" />
+              <button type="button" id="autoFetchCoverBtn" class="btn">✨ Auto-Grab Album Cover</button>
             </div>
           </div>
 
-          <div class="grid-albums">
+          <div class="form-grid">
             <div class="field">
-              <label for="slugInput">URL Slug (optional, auto-generated)</label>
-              <input id="slugInput" type="text" placeholder="graduation-day-2026" />
+              <label for="titleInput">2. Album Title *</label>
+              <input id="titleInput" type="text" maxlength="160" placeholder="Halloween Night 2026" required />
             </div>
             <div class="field">
-              <label for="coverUrlInput">Cover Image URL (optional https:// or /covers/pic.jpg)</label>
-              <input id="coverUrlInput" type="text" placeholder="/covers/grad.jpg or https://..." />
+              <label for="slugInput">URL Slug (optional, auto-generated)</label>
+              <input id="slugInput" type="text" placeholder="halloween-night-2026" />
+            </div>
+          </div>
+
+          <!-- Zero-URL Cover Uploader & Auto-Preview -->
+          <div class="field">
+            <label>3. Album Cover Photo (Auto-grabbed from Google Photos, or upload your own picture!)</label>
+            <div id="coverDropzone" class="cover-dropzone" tabindex="0">
+              <strong>Click to choose a photo from your computer</strong> or drag &amp; drop here
+              <div class="muted" style="font-size:0.8rem; margin-top:0.25rem;">
+                Automatically resized &amp; saved permanently — no external image URL needed!
+              </div>
+              <input id="coverFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+            </div>
+            <div id="coverPreviewWrap" class="cover-preview-wrap hidden">
+              <img id="coverPreviewImg" alt="Selected album cover" />
+              <button type="button" id="clearCoverBtn" class="btn btn-danger">Remove Cover</button>
             </div>
           </div>
 
           <div class="field">
-            <label for="descriptionInput">Short Event Description (optional)</label>
-            <input id="descriptionInput" type="text" maxlength="300" placeholder="Chula Graduation Ceremony — Morning Session" />
+            <label for="descriptionInput">Short Event Subtitle / Description (optional)</label>
+            <input id="descriptionInput" type="text" maxlength="300" placeholder="Halloween Party Highlights" />
           </div>
 
-          <div class="grid-albums">
+          <div class="form-grid">
             <div class="field">
               <label for="creditNameInput">Photographer Name</label>
               <input id="creditNameInput" type="text" maxlength="120" />
             </div>
             <div class="field">
-              <label for="creditIgInput">Instagram Handle (e.g. my_photo_ig)</label>
+              <label for="creditIgInput">Instagram Handle (e.g. my_studio)</label>
               <input id="creditIgInput" type="text" maxlength="60" />
             </div>
           </div>
 
           <div class="field">
-            <label for="creditMessageInput">Credit Note for Guests</label>
-            <textarea id="creditMessageInput" rows="2" maxlength="500" placeholder="Feel free to tag me when posting!"></textarea>
+            <label for="creditMessageInput">Credit Message for Guests</label>
+            <textarea id="creditMessageInput" rows="2" maxlength="500" placeholder="Feel free to tag me when sharing!"></textarea>
           </div>
 
-          <div class="btn-row">
-            <label class="checkbox-row">
-              <input id="isHiddenInput" type="checkbox" />
-              <span>Hide from Public (`isHidden`)</span>
-            </label>
-          </div>
+          <label class="checkbox-row">
+            <input id="isHiddenInput" type="checkbox" />
+            <span>Hide from Public Gallery (`isHidden`)</span>
+          </label>
 
           <div class="btn-row">
-            <button type="submit" class="btn btn-primary">Save Album</button>
-            <button type="button" id="cancelEditBtn" class="btn hidden">Cancel Edit</button>
+            <button type="submit" id="saveAlbumBtn" class="btn btn-primary">Save &amp; Publish Album</button>
           </div>
         </form>
       </div>
 
       <div class="panel stack">
-        <h2>Manage Albums</h2>
+        <h2 class="album-title">Manage Collections</h2>
         <div id="adminAlbumsList" class="stack"></div>
       </div>
     </section>
-  </div>
+  </main>
 
-  <!-- Delete Confirmation Modal -->
   <div id="deleteModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal stack">
-      <h3>Delete Album Entry</h3>
+      <h3 class="album-title">Delete Album Entry</h3>
       <p class="muted">
-        This removes the album card from your gallery website (your original photos inside Google Photos will NOT be deleted). Type the exact album title below to confirm:
+        This removes the album card from your website (your photos inside Google Photos stay untouched). Type the exact title below to confirm:
       </p>
       <strong id="deleteTargetTitle"></strong>
       <div class="field">
@@ -118,9 +136,7 @@
         <input id="deleteConfirmInput" type="text" autocomplete="off" />
       </div>
       <div class="btn-row">
-        <button type="button" id="confirmDeleteBtn" class="btn btn-danger" disabled>
-          Delete Album
-        </button>
+        <button type="button" id="confirmDeleteBtn" class="btn btn-danger" disabled>Delete Album</button>
         <button type="button" id="cancelDeleteModalBtn" class="btn">Cancel</button>
       </div>
     </div>

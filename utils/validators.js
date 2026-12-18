@@ -35,11 +35,14 @@ export const googlePhotosUrlSchema = z
 const optionalCoverUrlSchema = z
   .string()
   .trim()
-  .max(1024)
+  .max(900000, 'Cover image is too large')
   .default('')
   .refine((val) => {
     if (!val) return true;
-    // Allow safe local static paths like /covers/event1.jpg
+    // Allow compressed browser/server base64 images (SVG blocked to prevent XSS)
+    if (/^data:image\/(webp|jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(val)) {
+      return true;
+    }
     if (/^\/(?!\/)[a-zA-Z0-9/_.-]+$/.test(val) && !val.includes('..')) {
       return true;
     }
@@ -49,7 +52,7 @@ const optionalCoverUrlSchema = z
     } catch {
       return false;
     }
-  }, 'Cover URL must start with https://, http://, or /covers/');
+  }, 'Invalid cover image format');
 
 const instagramHandleSchema = z
   .string()

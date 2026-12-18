@@ -22,7 +22,7 @@ const albumSchema = new mongoose.Schema(
       match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/
     },
     googlePhotosUrl: { type: String, required: true, trim: true, maxlength: 1024 },
-    coverImageUrl: { type: String, trim: true, maxlength: 1024, default: '' },
+    coverImageUrl: { type: String, trim: true, maxlength: 900000, default: '' },
     description: { type: String, trim: true, maxlength: 300, default: '' },
     isHidden: { type: Boolean, default: false, index: true },
     credit: { type: creditSchema, default: () => ({}) }

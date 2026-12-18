@@ -3,34 +3,59 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Event Photo Gallery</title>
+  <title>Event Photo Archive</title>
   <link rel="stylesheet" href="/css/styles.css" />
 </head>
 <body>
-  <div class="container">
-    <header class="topbar">
-      <a href="/" class="brand">Event Photo Gallery</a>
-      <span class="muted">Complimentary Event Albums</span>
-    </header>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="/" class="brand">
+        <span class="brand-dot"></span>
+        <span>Event Photo Archive</span>
+      </a>
+      <span class="muted">Complimentary High-Resolution Galleries</span>
+    </div>
+  </nav>
+
+  <main class="container">
+    <section class="hero">
+      <span class="eyebrow">Curated Event Memories</span>
+      <h1>Captured Moments, Ready to Keep.</h1>
+      <p>Select an event collection below to view photographer credits and open the full-resolution Google Photos album.</p>
+    </section>
+
+    <div class="toolbar">
+      <div class="search-box">
+        <span class="search-icon">⌕</span>
+        <input id="searchAlbumsInput" type="search" placeholder="Search event or album title..." />
+      </div>
+      <span id="albumCountLabel" class="muted"></span>
+    </div>
 
     <div id="galleryStatus" class="status-banner hidden" role="status"></div>
 
     <section id="albumsSection">
       <div id="albumsGrid" class="grid-albums"></div>
     </section>
-  </div>
+  </main>
 
-  <!-- Photographer Credit & Google Photos Launch Modal -->
+  <footer class="footer">
+    Event Photography Archive • Please tag &amp; credit the photographer when sharing
+  </footer>
+
   <div id="albumModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal stack">
       <div class="meta-row">
-        <strong id="modalTitle"></strong>
-        <button type="button" id="closeModalBtn" class="btn">Close</button>
+        <div>
+          <span id="modalDate" class="album-date"></span>
+          <h2 id="modalTitle" class="album-title"></h2>
+        </div>
+        <button type="button" id="closeModalBtn" class="btn">✕</button>
       </div>
       <img id="modalCoverImg" class="modal-preview hidden" alt="Album cover preview" />
       <p id="modalDescription" class="muted hidden"></p>
       <div id="modalDynamicBody" class="stack"></div>
-      <p id="modalCopyFeedback" class="muted hidden"></p>
+      <p id="modalCopyFeedback" class="badge badge-free hidden"></p>
     </div>
   </div>
 

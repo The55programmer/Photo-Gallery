@@ -15,6 +15,7 @@ import {
   slugify,
   objectIdSchema,
   loginSchema,
+  googlePhotosUrlSchema,
   createAlbumSchema,
   updateAlbumSchema,
   deleteAlbumBodySchema
@@ -30,11 +31,44 @@ function safeEqualStrings(a, b) {
   return crypto.timingSafeEqual(hashA, hashB);
 }
 
-// POST /api/admin/login
+async function fetchGoogleAlbumMeta(shareUrl) {
+  const pageRes = await fetch(shareUrl, {
+    redirect: 'follow',
+    headers: {
+      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0 Safari/537.36'
+    }
+  });
+
+  const html = await pageRes.text();
+  const ogMatch =
+    html.match(/<meta[^>]+property=["']og:image["'][^>]+content=["']([^"']+)["']/i) ||
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image["']/i);
+
+  if (!ogMatch || !ogMatch[1]) return null;
+
+  const imgUrl = ogMatch[1].replace(/&amp;/g, '&').replace(/=w\d+-h\d+[^"']*/, '=w900');
+  const parsedImg = new URL(imgUrl);
+  if (parsedImg.protocol !== 'https:' || !parsedImg.hostname.endsWith('googleusercontent.com')) {
+    return null;
+  }
+
+  const imgRes = await fetch(parsedImg.href);
+  const mime = (imgRes.headers.get('content-type') || 'image/jpeg').split(';')[0].trim();
+  if (!['image/jpeg', 'image/png', 'image/webp'].includes(mime)) return null;
+
+  const buf = await imgRes.arrayBuffer();
+  if (buf.byteLength > 650 * 1024) return null;
+
+  const coverDataUrl = `data:${mime};base64,${Buffer.from(buf).toString('base64')}`;
+  const titleMatch = html.match(/<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i);
+  const suggestedTitle = titleMatch?.[1]?.replace(/\s*[–-]\s*Google Photos$/i, '').trim() || '';
+
+  return { coverDataUrl, suggestedTitle };
+}
+
 router.post('/login', loginLimiter, async (req, res, next) => {
   try {
     const { username, password } = loginSchema.parse(req.body);
-
     const usernameMatches = safeEqualStrings(username, env.ADMIN_USERNAME);
     const passwordMatches = await bcrypt.compare(password, env.ADMIN_PASSWORD_HASH);
 
@@ -50,10 +84,8 @@ router.post('/login', loginLimiter, async (req, res, next) => {
   }
 });
 
-// Protect EVERY admin route below
 router.use(requireAdmin);
 
-// POST /api/admin/logout
 router.post('/logout', (_req, res) => {
   res.clearCookie(ADMIN_COOKIE_NAME, {
     httpOnly: true,
@@ -64,12 +96,26 @@ router.post('/logout', (_req, res) => {
   return res.json({ ok: true });
 });
 
-// GET /api/admin/me
 router.get('/me', (req, res) => {
   return res.json({ authenticated: true, username: req.admin.username });
 });
 
-// GET /api/admin/albums — List all albums (including hidden)
+// 1-Click Auto-Fetch Cover & Title from Google Photos Link
+router.post('/extract-google-cover', async (req, res, next) => {
+  try {
+    const url = googlePhotosUrlSchema.parse(req.body.googlePhotosUrl);
+    const meta = await fetchGoogleAlbumMeta(url);
+    if (!meta) {
+      return res.status(422).json({
+        error: 'Could not extract cover automatically. Drag & drop a photo below instead.'
+      });
+    }
+    return res.json(meta);
+  } catch (err) {
+    return next(err);
+  }
+});
+
 router.get('/albums', async (_req, res, next) => {
   try {
     const albums = await Album.find().sort({ createdAt: -1 }).lean();
@@ -79,18 +125,21 @@ router.get('/albums', async (_req, res, next) => {
   }
 });
 
-// POST /api/admin/albums — Create album with Google Photos link
 router.post('/albums', async (req, res, next) => {
   try {
     const payload = createAlbumSchema.parse(req.body);
-    const derivedSlug = payload.slug || slugify(payload.title);
+    const derivedSlug = payload.slug || slugify(payload.title) || `album-${Date.now()}`;
 
-    if (!derivedSlug) {
-      return res.status(400).json({ error: 'Unable to generate URL-safe slug from title' });
+    // Automatically grab the Google Photos album cover if admin left cover blank!
+    let finalCover = payload.coverImageUrl;
+    if (!finalCover) {
+      const autoMeta = await fetchGoogleAlbumMeta(payload.googlePhotosUrl).catch(() => null);
+      if (autoMeta?.coverDataUrl) finalCover = autoMeta.coverDataUrl;
     }
 
     const album = await Album.create({
       ...payload,
+      coverImageUrl: finalCover,
       slug: derivedSlug
     });
 
@@ -103,7 +152,6 @@ router.post('/albums', async (req, res, next) => {
   }
 });
 
-// PATCH /api/admin/albums/:id — Edit album or toggle isHidden
 router.patch('/albums/:id', async (req, res, next) => {
   try {
     const albumId = objectIdSchema.parse(req.params.id);
@@ -128,7 +176,6 @@ router.patch('/albums/:id', async (req, res, next) => {
   }
 });
 
-// DELETE /api/admin/albums/:id — Require exact title confirmation and delete
 router.delete('/albums/:id', async (req, res, next) => {
   try {
     const albumId = objectIdSchema.parse(req.params.id);
@@ -140,9 +187,7 @@ router.delete('/albums/:id', async (req, res, next) => {
     }
 
     if (confirmTitle !== album.title) {
-      return res.status(400).json({
-        error: 'Album title confirmation does not match exactly'
-      });
+      return res.status(400).json({ error: 'Album title confirmation does not match exactly' });
     }
 
     await Album.findByIdAndDelete(album._id);
