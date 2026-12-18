@@ -1,0 +1,25 @@
+# Environment variables & secrets (NEVER commit real credentials)
+.env
+.env*
+!.env.example
+
+# Node.js dependencies & build artifacts
+node_modules/
+.npm/
+
+# Logs & crash reports
+logs/
+*.log
+npm-debug.log*
+
+# Local temporary test images or accidental disk uploads
+tmp/
+temp/
+uploads/
+
+# Operating system & IDE metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp

@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Dashboard — Event Photo Gallery</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a href="/admin" class="brand">Gallery Admin</a>
+      <div class="btn-row">
+        <a href="/" class="btn" target="_blank" rel="noopener noreferrer">Public Gallery</a>
+        <button type="button" id="logoutBtn" class="btn hidden">Sign Out</button>
+      </div>
+    </header>
+
+    <div id="adminStatus" class="status-banner hidden" role="status"></div>
+
+    <!-- Login View -->
+    <section id="loginSection" class="panel" style="max-width: 420px; margin: 2rem auto;">
+      <form id="loginForm" class="stack">
+        <h2>Admin Sign In</h2>
+        <div class="field">
+          <label for="usernameInput">Username</label>
+          <input id="usernameInput" name="username" type="text" autocomplete="username" required />
+        </div>
+        <div class="field">
+          <label for="passwordInput">Password</label>
+          <input id="passwordInput" name="password" type="password" autocomplete="current-password" required />
+        </div>
+        <button type="submit" class="btn btn-primary">Sign In</button>
+      </form>
+    </section>
+
+    <!-- Authenticated Dashboard View -->
+    <section id="dashboardSection" class="hidden stack">
+      <div class="panel">
+        <form id="albumForm" class="stack">
+          <h2 id="albumFormHeading">Create New Album</h2>
+          <input type="hidden" id="editingAlbumId" />
+
+          <div class="grid-albums">
+            <div class="field">
+              <label for="titleInput">Album Title *</label>
+              <input id="titleInput" type="text" maxlength="160" required />
+            </div>
+            <div class="field">
+              <label for="slugInput">URL Slug (optional, auto-generated)</label>
+              <input id="slugInput" type="text" placeholder="summer-gala-2026" />
+            </div>
+          </div>
+
+          <div class="grid-albums">
+            <div class="field">
+              <label for="coverUrlInput">Cover Image URL (https://)</label>
+              <input id="coverUrlInput" type="url" placeholder="https://..." />
+            </div>
+            <div class="field">
+              <label for="qrUrlInput">Payment QR Code URL (https://)</label>
+              <input id="qrUrlInput" type="url" placeholder="https://..." />
+            </div>
+          </div>
+
+          <div class="grid-albums">
+            <div class="field">
+              <label for="pricePhotoInput">Price Per Photo</label>
+              <input id="pricePhotoInput" type="number" min="0" step="0.01" value="0" />
+            </div>
+            <div class="field">
+              <label for="priceAlbumInput">Price Entire Album</label>
+              <input id="priceAlbumInput" type="number" min="0" step="0.01" value="0" />
+            </div>
+          </div>
+
+          <div class="grid-albums">
+            <div class="field">
+              <label for="creditNameInput">Photographer Name</label>
+              <input id="creditNameInput" type="text" maxlength="120" />
+            </div>
+            <div class="field">
+              <label for="creditIgInput">Instagram Handle (e.g. studio_name)</label>
+              <input id="creditIgInput" type="text" maxlength="60" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="creditMessageInput">Credit Message</label>
+            <textarea id="creditMessageInput" rows="2" maxlength="500"></textarea>
+          </div>
+
+          <div class="btn-row">
+            <label class="checkbox-row">
+              <input id="isFreeInput" type="checkbox" checked />
+              <span>Free Original Downloads (`isFree`)</span>
+            </label>
+            <label class="checkbox-row">
+              <input id="isHiddenInput" type="checkbox" />
+              <span>Hide from Public (`isHidden`)</span>
+            </label>
+          </div>
+
+          <div class="btn-row">
+            <button type="submit" id="saveAlbumBtn" class="btn btn-primary">Save Album</button>
+            <button type="button" id="cancelEditBtn" class="btn hidden">Cancel Edit</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="panel stack">
+        <h2>Manage Albums</h2>
+        <div id="adminAlbumsList" class="stack"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Hard Delete Confirmation Modal -->
+  <div id="deleteModalBackdrop" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal stack">
+      <h3>Permanent Album &amp; R2 Storage Deletion</h3>
+      <p class="muted">
+        This permanently deletes all thumbnails and original high-resolution files from Cloudflare R2 and removes the album from MongoDB. Type the exact album title below to confirm:
+      </p>
+      <strong id="deleteTargetTitle"></strong>
+      <div class="field">
+        <label for="deleteConfirmInput">Type exact album title</label>
+        <input id="deleteConfirmInput" type="text" autocomplete="off" />
+      </div>
+      <div class="btn-row">
+        <button type="button" id="confirmHardDeleteBtn" class="btn btn-danger" disabled>
+          Permanently Delete
+        </button>
+        <button type="button" id="cancelDeleteModalBtn" class="btn">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/js/admin.js"></script>
+</body>
+</html>
